@@ -1,0 +1,85 @@
+# Popote, Session 1 lab: the slow legacy system and the profile store. CPU only, nothing big to download.
+# Start: run s0_setup.ipynb (it runs  docker compose up -d --build  and waits). Stop:  docker compose down
+# Then the notebook s1_lab.ipynb runs on YOUR laptop, in Jupyter from a Python venv (see README.md).
+# The boxes talk to each other by name (http://churn:8001 ...) on a private network.
+# Ports are open on your laptop only (127.0.0.1): the Control Room on 8000, churn 8001, legacy 8010.
+# Another program on a port? Set other ports before  jupyter lab, for example:  HUB_PORT=8100 CHURN_PORT=8101 LEGACY_PORT=8110
+#
+#   hub (8000) --/api/svc/churn--> churn (8001) --4 slow calls--> legacy (8010)
+#   Control Room                     |
+#   + simulated city                 +--> redis (the profile store, in memory, no door)
+#   s1_lab.ipynb on your laptop: calls churn and legacy through their doors (127.0.0.1)
+#
+# The world (city, customers, churn model) lives in ./world, mounted read-only in every box.
+# NO VOLUME for redis on purpose today: restart it and the profiles are gone. Session 2 adds one.
+name: popote-lab1
+
+x-env: &paris
+  TZ: Europe/Paris   # logs in Paris time
+
+services:
+  legacy:
+    # The fake old order system: every call waits 150 to 350 ms, about 3 in 100 answer 503.
+    build: ./legacy
+    environment:
+      <<: *paris
+    volumes:
+      - ./world:/world:ro
+    ports:
+      - "127.0.0.1:${LEGACY_PORT:-8010}:8010"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8010/health')"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
+
+  redis:
+    # The profile store. In memory only: no snapshot, no append-only file, no volume.
+    image: redis:7.4.6-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb",
+              "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
+
+  churn:
+    # churn, the service that gives each customer's churn risk: the churn model (./world/churn,
+    # read-only). Your code (churn/) is mounted live: after editing profile.py, docker compose restart churn
+    build: ./churn
+    environment:
+      <<: *paris
+      LEGACY_URL: http://legacy:8010
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./world:/world:ro
+      - ./churn:/app
+    ports:
+      - "127.0.0.1:${CHURN_PORT:-8001}:8001"
+    depends_on:
+      legacy:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
+
+  hub:
+    # The Popote Control Room (./hub) and the simulated city. It also holds load_test.py.
+    # Each *_URL below lights up one panel; the others say "not built yet".
+    build: ./hub
+    environment:
+      <<: *paris
+      LAB: "1"
+      LEGACY_URL: http://legacy:8010
+      CHURN_URL: http://churn:8001
+    volumes:
+      - ./world:/world:ro
+      - ./hub/load_test.py:/app/load_test.py:ro
+      # read only: the hub can look, never change
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8000}:8000"
