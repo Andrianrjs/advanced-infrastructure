@@ -1,9 +1,41 @@
-# Lab 1: the slow legacy system and the profile store
+# The Last Euro
 
-0. Unzip this folder somewhere in your user folder (Desktop or Documents), not in a temporary or cloud-synced folder.
-1. Install [Docker Desktop](https://docs.docker.com/get-started/get-docker/) (start it) and [Python 3](https://www.python.org/downloads/) (3.10 or newer).
-2. Open a terminal in this folder, then create a venv and start Jupyter:
-   - Mac, Linux: `python3 -m venv .venv` then `.venv/bin/pip install jupyterlab` then `.venv/bin/jupyter lab`
-   - Windows: `py -m venv .venv` then `.venv\Scripts\pip install jupyterlab` then `.venv\Scripts\jupyter lab`
-3. In Jupyter, open `s0_setup.ipynb` and run it (it installs the rest and starts the lab), then open `s1_lab.ipynb`.
-4. When you are done: run the last cell of `s0_setup.ipynb` (stop), or `docker compose down` in this folder.
+Group 1 · Advanced Infrastructure · Ugo Reboullet, Enzo Meret, Clémence Marco, Rajesy Ny Andrian Raveloarimanga
+
+Popote spends a fixed 2,000 € a week on retention coupons, spread evenly over every customer flagged as at risk. Much of it buys back customers who were never going to leave: today, retention loses money.
+
+**The Last Euro decides where that budget goes.** We do not rank customers by how likely they are to leave, but by how much a coupon actually moves them. We allocate the budget down that ranking and stop when the next coupon no longer pays: is the last euro still worth spending?
+
+## Target
+
+| | Today | Target |
+| --- | --- | --- |
+| Retained customers per 1,000 € of coupons | ~5 | ≥ 15 |
+| Coupons going to customers who would have stayed anyway | — | < 30 % |
+| Weekly value (customers kept × 100 € − coupons × 8 €) | negative | ~ +600 € |
+
+Every week, about 20 % of eligible customers are held out and receive nothing, so every euro can be measured against them.
+
+## Run it
+
+One command, from the product folder:
+
+```bash
+cd packaged_app
+docker compose up --build
+```
+
+See [`packaged_app/README.md`](packaged_app/README.md) for details.
+
+## Repository
+
+| Path | What | Owner |
+| --- | --- | --- |
+| [`PLAN.md`](PLAN.md) | business case and session log | group |
+| [`packaged_app/`](packaged_app/) | the product: `docker-compose.yml`, services, README | Ugo Reboullet |
+| [`docs/BUSINESS.md`](docs/BUSINESS.md) | the business case in full | Clémence Marco |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/CLOUD.md`](docs/CLOUD.md) | functional, system and detailed architecture; cloud | Enzo Meret |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | running and monitoring the product | Rajesy Ny Andrian Raveloarimanga |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | decisions and numbers, each member for their part | group |
+| `world/` | the simulated city, copied from the course unchanged | — |
+| `platform/hub/` | the Popote Control Room | — |
