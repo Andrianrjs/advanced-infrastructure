@@ -1,0 +1,8 @@
+services:
+  lasteuro:
+    build: ./lasteuro
+    environment:
+      SEED: "42"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./outputs:/app/outputs

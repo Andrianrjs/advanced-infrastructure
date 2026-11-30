@@ -1,0 +1,26 @@
+{
+  "seed": 42,
+  "gate": {
+    "qini_week4": 3.5432,
+    "passed": true
+  },
+  "week5_model": {
+    "coupons": 250,
+    "spent_eur": 2000.0,
+    "expected_customers_kept": 62.9,
+    "kept_per_1000_eur": 31.5,
+    "share_to_customers_who_stay_anyway": 0.168,
+    "share_persuadables": 0.736,
+    "value_eur": 4290
+  },
+  "week5_even_spread": {
+    "coupons": 250,
+    "spent_eur": 2000.0,
+    "expected_customers_kept": 9.6,
+    "kept_per_1000_eur": 4.8,
+    "share_to_customers_who_stay_anyway": 0.576,
+    "share_persuadables": 0.124,
+    "value_eur": -1035
+  },
+  "true_vs_predicted_correlation": 0.416
+}
