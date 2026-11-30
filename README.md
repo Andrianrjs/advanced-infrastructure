@@ -16,7 +16,7 @@ Popote spends a fixed 2,000 € a week on retention coupons, spread evenly over 
 
 Every week, about 20 % of eligible customers are held out and receive nothing, so every euro can be measured against them.
 
-## What the product does
+2. **Runs four weeks of experiment**: the usual 250 coupons go out at random (the even spread, now logged), and 20 % of customers are held out.
 
 Popote has never sent coupons at random, and the course world has no coupons, so **the data is simulated**. One batch job, run once a week:
 

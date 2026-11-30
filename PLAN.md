@@ -66,14 +66,12 @@ Value line: customers kept × 100 € − coupons sent × 8 €. Today about −
 An uplift model learns from customers who got a coupon at random and customers who did not. On
 day 1 Popote has neither, so the first four weeks are an experiment.
 
-Weeks 1 to 4: 1,000 € a week (125 coupons) goes at random to eligible customers; the other
-1,000 € stays on the usual even spread, so marketing keeps its baseline. The held-out group
-receives nothing.
+Weeks 1 to 4: the usual even spread goes on. It sends coupons with no ranking, so it is already a
+random allocation: we log who got one and hold out 20 % of eligible customers.
 
-What it costs: during these weeks the budget is still spent without a model, so the value line
-stays around today's −1,000 € a week (working assumption: random coupons keep about as many
-customers as the even spread). The real cost is time: four weeks before the model can earn its
-+600 €.
+What it costs: nothing extra in money, since marketing spends what it spends today. The value line
+stays around −1,000 € a week for four weeks: the real cost is time before the model can earn its
+keep.
 
 When the model takes over: week 5, only if it passes the gate. Trained on weeks 1 to 3, its Qini
 curve on week 4 must sit above the random ranking. If it does not, we keep experimenting one more
