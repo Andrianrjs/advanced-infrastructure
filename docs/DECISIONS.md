@@ -56,7 +56,140 @@ correlation between true and predicted uplift is modest (0.29 on seed 7, 0.48 on
 model ranks customers well without estimating each effect precisely, and ranking is what the
 allocation needs.
 
-## Business (`docs/BUSINESS.md`) · to be confirmed
+## Business (`docs/BUSINESS.md`) · Clémence Marco
+
+**Our numbers.** Measured on 2 Dec with `python docs/business_numbers.py` (from the repository root, under a
+minute). It imports the product's code and replays the same random draws as `run.py` on the three worlds above,
+then reads the simulator's hidden truth. Simulated: the size of the effect is ours, not Popote's.
+
+| What we measured | Seed 42 | Seed 7 | Seed 123 | Average |
+| --- | --- | --- | --- | --- |
+| Customers who do not reorder within 30 days, no coupon | 45.8 % | 46.2 % | 45.6 % | 46 % |
+| Cost per kept customer, even spread | 208 € | 274 € | 213 € | 232 € |
+| Cost per kept customer, model | 32 € | 48 € | 28 € | 36 € |
+| Coupons to customers who stay anyway, even spread | 57.6 % | 56.0 % | 56.4 % | 57 % |
+| Model trained on 1 week: gate Qini, customers kept | 1.28, 56.0 | 0.86, 32.9 | 4.44, 58.4 | 49.1 kept |
+| Model trained on 2 weeks: gate Qini, customers kept | 0.99, 46.2 | 2.71, 30.1 | **−0.90**, 72.3 | gate fails once |
+| Customers kept if nobody were held out | 64.0 | 46.0 | 73.8 | 61.3 (against 58.5) |
+| True last euro: coupons, spend a week | 484, 3,872 € | 440, 3,520 € | 503, 4,024 € | 476, 3,805 € |
+| True value at the last euro | +5,308 € | +2,885 € | +5,856 € | +4,683 € |
+| Model's own stop (predicted uplift above 8 %): coupons | 1,136 | 1,385 | 1,214 | 1,245 (9,960 €) |
+| True value at the model's own stop | +2,352 € | **−645 €** | +2,043 € | +1,250 € |
+| Wrong by half, coupon effect +17.5 points: gate Qini | 0.90 | **−1.38** | 0.99 | fails once |
+| Wrong by half, coupon effect: kept per 1,000 €, value | 11.0, +202 € | 6.8, −643 € | 13.9, +785 € | 10.6, +115 € |
+| Wrong by half, a kept customer worth 50 €: value | +1,145 € | +65 € | +1,565 € | +925 € |
+| Ramp, model on 50 % of the budget: value | +1,470 € | +1,195 € | +2,005 € | +1,557 € |
+| Ramp, model on 90 % of the budget: value | +3,780 € | +2,255 € | +4,595 € | +3,543 € |
+| Coupon effect 20 points: gap measured in weeks 1-4, value | 2.9 pts, +880 € | 2.9 pts, −265 € | 0.3 pts, +1,085 € | 2.0 pts, +567 € |
+| Coupon effect 15 points: gap measured in weeks 1-4, value | 2.4 pts, −60 € | 2.3 pts, −900 € | −0.3 pts, −10 € | 1.5 pts, −323 € |
+| Coupon effect 35 points (ours): gap measured in weeks 1-4 | 4.9 pts | 4.5 pts | 2.3 pts | 3.9 pts |
+
+What surprised us: the model ranks customers well but overestimates the effect lower down the ranking. Its own
+scores say coupons pay up to about 10,000 € a week; the truth we planted says the curve flattens near 3,800 €.
+
+The "ten times more customers" lines are about ten times our simulated world: 200,000 customers, and a budget
+that grows with them (20,000 € a week). Their costs are estimated from the numbers above, not run.
+
+### B1 · The experiment is today's even spread, logged, and the model waits for its outcomes
+
+Date and session: after Thomas's feedback on PLAN.md (before S7, 23 Nov); numbers and the 30-day delay on 2 Dec.
+
+**The decision.** Weeks 1 to 4 keep the even spread and log it, with 20 % held out. The model is trained on weeks
+1 to 3 and gated on week 4; since a reorder is known 30 days later, it can run from week 9 at Popote, not week 5 as
+in the simulation. Weeks 5 to 8 stay on the even spread, logged.
+
+**The options we dropped.** A random slice paid on top of the budget: costs extra money for data the even spread
+already gives for free. Two weeks of data: the gate fails in one world out of three. A shorter outcome (reorder
+within 7 days) to start sooner: it would measure something else than "customer kept" at 30 days.
+
+**Our number.** Extra cost 0 €; value stays at −1,122 € a week until week 8; gate passed 3 times out of 3 with three
+weeks of training, failed once with two. Cumulative value positive from week 13 (with the ramp of B4).
+
+**The bad consequence we accept.** Eight weeks on the even spread forgo about 40,000 € of value (8 × 4,970 €)
+before the model touches the budget.
+
+**What breaks first.** The gate's verdict on a single week: only 250 customers get a coupon, so the Qini curve is
+noisy. We would see it as a gate that flips between pass and fail from one week to the next.
+
+**The number that would change our mind.** The gap in 30-day reorder rate between coupon receivers and the others
+over weeks 1 to 4: 3.9 points at our planted effect, 2 points if the coupon moves persuadables by 20 points, where
+the model barely pays. Below 2 points, we extend the experiment by four weeks before the model touches the budget.
+
+**With ten times more customers.** 2,500 coupons a week make the gate's curve far less noisy: two weeks of training
+would likely do, and the model would run one week sooner, about 50,000 € of value (estimated).
+
+### B2 · A held-out group of 20 %, every week, for good
+
+Date and session: planned in PLAN.md on 16 Nov; priced on 2 Dec.
+
+**The decision.** Each week 20 % of eligible customers, drawn again at random, get no coupon whatever the model
+says. Every "customer kept" is measured against them.
+
+**The options we dropped.** No held-out group: a kept customer and a customer who was never leaving look the same.
+Before and after: the season and the weather move reorders as much as coupons do. 50 % held out: twice the cost
+for a precision we do not need.
+
+**Our number.** 58.5 customers kept against 61.3 with nobody held out: about 280 € a week, the price of knowing.
+
+**What breaks first.** The send including held-out customers by mistake: the comparison is lost for that week. We
+would see held-out IDs among the week's recipients (drill 3, in OPERATIONS.md).
+
+**The number that would change our mind.** If two months in a row the gap between coupon receivers and held-out
+customers stays clearly above zero with 10 % held out, we cut to 10 % and save about 140 € a week.
+
+**With ten times more customers.** 20 % would cost about 2,800 € a week. 5 % still holds out 2,500 customers a week,
+enough to measure, for about 700 € a week (estimated).
+
+### B3 · The last euro is read on the measured curve, not on the model's scores
+
+Date and session: 2 Dec, from the product's numbers. It reverses PLAN.md (16 Nov), which aimed for about 150
+coupons a week.
+
+**The decision.** We keep 2,000 € a week while the model ramps up, then raise the budget in steps of 500 € and stop
+when the measured Qini curve says the last 8 € keeps less than 0.08 customer.
+
+**The options we dropped.** Trust the model's own stop (predicted uplift × 100 € above 8 €): it would spend about
+10,000 € a week, and lose money in one world. Keep 2,000 € for ever: in our worlds it leaves about +830 € a week on
+the table (+4,683 € at the true last euro against +3,850 €). Send fewer coupons, as PLAN.md planned: at 2,000 €
+every coupon still pays.
+
+**Our number.** True last euro at 476 coupons, 3,805 € a week, on average; the model's own stop at 1,245 coupons.
+
+**What breaks first.** A step up read on too few customers: the curve is noisy coupon by coupon. We would see the
+measured slope jump up and down between two steps of 500 €, so each step is read over at least two weeks.
+
+**The number that would change our mind.** The measured slope at each step: above 0.08 customer per coupon we take
+the next step; below, we go back one step.
+
+**With ten times more customers.** Steps of 5,000 € a week, each readable in one week; no extra cost to run. The
+budget question becomes a pacing question through the week (level 3).
+
+### B4 · The model takes the budget in two steps, 50 % then 90 %
+
+Date and session: 2 Dec, from session 3 (a model replaces a rule only if it still wins on real customers) and
+session 6 (a new version reaches part of the customers first).
+
+**The decision.** From week 9 the model spends 50 % of the budget and the even spread 50 %, both read against the
+held-out group. When that month's outcomes are in and the model's half keeps more customers per 1,000 €, it takes
+90 %. The last 10 % stay on the even spread for good: the rule to beat, and random data to retrain on.
+
+**The options we dropped.** 100 % at once: one bad month costs the whole budget, and nothing is left to compare
+with. A first step at 10 %: 25 coupons keep about 6 customers, too few to tell from noise. 100 % in the end: the
+next model would only learn from its own choices.
+
+**Our number.** +1,557 € a week at 50 %, +3,543 € at 90 %, against +3,850 € at 100 %.
+
+**The bad consequence we accept.** The month at 50 % gives up about 9,200 € against 100 % at once, and the 10 % kept
+random about 300 € a week for good.
+
+**What breaks first.** The two halves read on one month of outcomes are noisy; we would see the model's half beat
+the even spread's half by less than the range across our three worlds.
+
+**The number that would change our mind.** After the month at 50 %, if the model's half keeps fewer customers per
+1,000 € than the even spread's half, the model goes back to 0 % and is retrained.
+
+**With ten times more customers.** 10 % of the budget is 250 coupons, enough to read: the ramp can follow the
+course, 10 % then 50 % then 90 %, for one more month of ramp and no extra cost to run.
 
 ## Architecture and cloud (`docs/ARCHITECTURE.md`, `docs/CLOUD.md`) · to be confirmed
 
