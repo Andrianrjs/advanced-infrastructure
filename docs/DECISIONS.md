@@ -267,4 +267,97 @@ runs, busy or not (lab 7, `cloud/README.md`).
 **With ten times more customers.** Same services: 330 MiB measured, still under the job's 512 MiB, still inside the
 free tier.
 
-## Operations (`docs/OPERATIONS.md`) · to be confirmed
+## Operations (`docs/OPERATIONS.md`) · Enzo Meret
+
+**Our numbers.** Measured on 3 Dec with `python docs/operations_drills.py` (python3 on a Mac, not in the container,
+seed 42), unless said otherwise.
+
+| What we measured | Value | Where and how |
+| --- | --- | --- |
+| `python run.py`, the job's command | 2.7 to 2.8 s | the baseline of the script, 3 runs; 2.7 to 3.0 s in the container (A1) |
+| drill 1, the job cannot write: from the crash to a send that passes the check | 1.5 s of work (the alert's delay, Monday 06:00, is a rule, not measured) | the script, drill 1 |
+| value of that week: even spread against the model | −1,035 € against +4,290 € | same drill, simulated truth, seed 42 |
+| drill 2, a second run | same table (sha256 `8a5c54ca804e`), 5,000 rows, 0 duplicates | the script, drill 2 |
+| drill 3, 30 held-out customers in the send | detected in 1 to 2 ms, before any coupon leaves | the script, drill 3 |
+| drill 4, late deliveries all 0 | worst PSI 4.788 against 0.004; value 510 € against 4,290 € | the script, drill 4 |
+| drill 5, the gate per group, 3 worlds | whole 3 of 3, established 3 of 3, new 2 of 3 | the script, drill 5 |
+| drill 6, the logs lost and restored | 20,000 rows, same sha256, 0.02 s | the script, drill 6 (laptop disk) |
+| the table check on 50,000 rows | 2 ms | a table built for the test, ×10 size |
+
+### O1 · The send reads a check of the table, not the job's green light
+
+Date and session: 3 Dec; session 4 (a rerun must be harmless), session 7 (the worst failures are green but wrong).
+
+**The decision.** Before any send, `check_table` and `check_send` read the table and the list: dated this week, one
+row per customer, at most 250 coupons, no held-out customer in the send, no customer who had a coupon last week. No
+valid table, no send. The send is keyed on (customer, week), so running it twice changes nothing.
+
+**The options we dropped.** Trust the job's exit code: in drill 4 the job stays green and the value falls from 4,290 € to
+510 €. Check the logs by eye after the send: the coupons have left.
+
+**Our number.** 1 to 2 ms for a table of 5,000 rows, 2 ms for 50,000; drills 2 and 3 are caught, "500 coupons sent,
+budget allows 250" and "30 held-out customers in the send".
+
+**What breaks first.** The check lives in `docs/operations_drills.py`, not in the product: nothing runs it on Monday
+yet. We would see a send going out on a table nobody read. It has to move into `run.py` (Rajesy).
+
+**With ten times more customers.** Same check, 2 ms on 50,000 rows (measured).
+
+### O2 · When the job fails, the even spread of this week goes out, never last week's list
+
+Date and session: 3 Dec; session 4 (the fallback is chosen before the failure and written down).
+
+**The decision.** No table dated this week by Monday 06:00: we build the even spread from this week's eligible
+customers, 250 random coupons, and it must pass the same `check_table` as the model's table.
+
+**The options we dropped.** Send last week's list again: of its 250 customers, 16 are in this week's held-out group
+and 60 are in this week's eligible customers, who would get a coupon two weeks in a row. Send nothing: that week costs
+the 4,970 € a week the model is worth against the even spread (B4) and the experiment loses a week of data.
+
+**Our number.** Even spread −1,035 €, model +4,290 € for the same week (seed 42): a missed week costs about 5,300 €.
+
+**What breaks first.** The fallback is built by hand on Monday morning. We would see a send later than 06:00; it must
+become a mode of `run.py` that does not need the model (`even_spread` exists in `allocate.py`).
+
+**With ten times more customers.** 2,500 coupons at 20,000 €: a week without the model costs about ten times more,
+about 53,000 € at the same value per coupon (an estimate, not measured).
+
+### O3 · A new model must beat a bar fixed in advance, for each group of customers
+
+Date and session: 3 Dec; session 3 (an average hides a group), session 6 (the gate is set before the test, read per
+group).
+
+**The decision.** Qini above 0 on the week just closed, for everyone and for each group: new customers (under 3 months)
+and established ones. A group that fails stays on the even spread. The bar is not changed after seeing the numbers.
+
+**The options we dropped.** The gate on everyone only (today's `run.py`): it can pass while a group loses. A bar
+chosen after the result: every model passes.
+
+**Our number.** Seeds 42, 7 and 123: whole 3.54, 2.03, 3.78; established 2.95, 2.72, 3.65; new 0.28, −0.69, 0.07, with
+only 6, 16 and 14 new customers receiving a coupon.
+
+**The bad consequence we accept.** The new customers stay on the even spread longer: with 6 to 16 coupon receivers,
+no bar can be read on them.
+
+**What breaks first.** The new group's curve: it flips from one world to the next. We would see it fail in one world
+out of three, as with seed 7.
+
+**With ten times more customers.** About ten times more new customers with a coupon (60 to 160), enough to read.
+
+### O4 · The experiment logs have two copies, and one restore is done before the first send
+
+Date and session: 3 Dec; session 4 (a backup nobody restored is not a backup).
+
+**The decision.** `experiment.csv` is kept in the versioned bucket and copied each week into a bucket of another
+project; before the first send we delete a copy and restore it, then once a quarter.
+
+**The options we dropped.** One bucket with versioning only: deleting the bucket deletes the versions. Rebuilding the
+logs: four weeks of random coupons cannot be replayed.
+
+**Our number.** 20,000 rows, 0.7 MB, restored with the same sha256 `591d691a0a75` in 0.02 s (laptop disk). The restore
+from Cloud Storage is not measured: nothing is deployed.
+
+**What breaks first.** The second copy's schedule, forgotten. We would see a copy older than a week in the other
+bucket.
+
+**With ten times more customers.** 200,000 rows a week for the experiment, still a file of a few MB.
