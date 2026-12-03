@@ -47,20 +47,21 @@ sent coupons at random, so this data does not exist yet (`docs/BUSINESS.md`).
 ## The detailed architecture (low level)
 
 ```
-   laptop (docker compose)                          nothing is public: no port is published
-   ..................................................................................
-   :  lasteuro container (1 copy, runs then exits)                                   :
-   :     python run.py  -- writes -->  /app/outputs  = packaged_app/outputs/          :
-   :     model and customers: in memory only           (folder of the laptop,         :
-   :                                                    bind mount)                   :
-   :.................................................................................:
+   Popote (not built by us)        laptop (docker compose): nothing public, no port published
+   .........................       ............................................................
+   : warehouse (session 2)  :      : lasteuro container (1 copy, runs then exits)              :
+   : customer data          :- - ->:   run.py --writes--> packaged_app/outputs/ (bind mount)   :
+   : (simulated instead)    : read :   model and customers: in memory only                     :
+   :                        :      :.............................|.............................:
+   : marketing's send       :<- - - - - - - - - - - - - - - - - -   pulled, Monday morning
+   :........................:
 ```
 
 - **Load balancer:** none. One copy of one job, and nobody calls it. Two copies must never run the same week:
   the second would replace the first one's table.
 - **Orchestrator:** none. The five steps run in order inside one process (`packaged_app/lasteuro/run.py`): each
   step waits for the one before because it is the next line of code, and the whole run takes 3 s. If a step
-  fails, the job stops with an error and writes no new decisions table. Schedule: by hand on the laptop; at
+  fails before the allocation, the job stops with an error and writes no new decisions table. Schedule: by hand on the laptop; at
   Popote, every Sunday at 23:00 (`docs/CLOUD.md`), which leaves the night to rerun before the Monday send.
 - **Where each piece of data lives:**
 
@@ -76,12 +77,11 @@ sent coupons at random, so this data does not exist yet (`docs/BUSINESS.md`).
 
   | Arrow | Pulled or pushed | If lost | If it arrives twice |
   | --- | --- | --- | --- |
-  | customer data → job | pulled by the job | no table this week: the even spread goes out (`docs/OPERATIONS.md`) | — |
-  | job → outputs | pushed (the job writes) | last week's table stays; its `week` column shows it, so it is refused | a rerun replaces the files, never appends |
+  | customer data → job | pulled by the job | no table this week: the even spread goes out (`docs/OPERATIONS.md`) | read twice: harmless |
+  | job → outputs | pushed (the job writes) | last week's table stays; at Popote its `week` column (the calendar week) makes the send refuse it | a rerun replaces the files, never appends |
   | outputs → marketing's send | pulled by marketing | the even spread goes out | the send must not give two coupons: one per customer and week (drill 2, `docs/OPERATIONS.md`) |
 
-Not in the product: Redis, the queue, the nightly pipeline and the churn model (level 1, see `docs/DECISIONS.md`
-A1). `world/` and `platform/hub/` are in the repository but the compose file does not start them.
+`world/` and `platform/hub/` are in the repository but the compose file does not start them.
 
 ## Box by box
 
@@ -115,4 +115,5 @@ A1). `world/` and `platform/hub/` are in the repository but the compose file doe
   `lasteuro`, with no port: it runs for about 3 s, writes `packaged_app/outputs/` and exits. There is nothing to
   open in a browser; the result is `outputs/qini.png` and `outputs/decisions_week5.csv`.
 - What does not work yet: no scheduler on the laptop (started by hand); the data is simulated, with no link to
-  Popote's orders; one run decides one simulated week (week 5).
+  Popote's orders; one run decides one simulated week (week 5); the ramp (50 % then 90 % of the budget) and the
+  gate read per group of customers (`docs/BUSINESS.md`) are not in the job.

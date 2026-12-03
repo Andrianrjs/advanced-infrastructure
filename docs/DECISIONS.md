@@ -204,7 +204,11 @@ course, 10 % then 50 % then 90 %, for one more month of ramp and no extra cost t
 | the job with ten times more customers (200,000, budget 20,000 €) | 12.4 s, 330 MiB peak | same, with the job's size constants × 10 |
 | the image | 874 MB on disk, 186 MB compressed | `docker images`, `docker save \| gzip` (the laptop's arm64 image) |
 | the decisions table | 5,000 rows: 250 coupon, 991 held_out, 3,759 none; 285 KB | `packaged_app/outputs/decisions_week5.csv` |
+| the decisions table with ten times more customers | 50,000 rows, 2.9 MB | same ×10 run |
 | cost per month on Google Cloud | 0 € in the free tiers, about 0.12 $ without | `docs/CLOUD.md`, pricing pages read on 3 Dec |
+
+The first box to suffer is the only one, `lasteuro`: at ×10 its peak memory goes from 211 to 330 MiB (`ru_maxrss`),
+the number closest to a limit (512 MiB in the cloud plan).
 
 ### A1 · One weekly job that writes files and stops: no service, no Redis, no queue
 
@@ -236,29 +240,29 @@ Date and session: 3 Dec, from the decisions table of session 2 and `docs/BUSINES
 customer got a coupon (drill 3), or find the held-out group a month later to measure it. A database table
 (Postgres, as in session 2): a box always on for one table a week.
 
-**Our number.** 5,000 rows a week, 285 KB: 250 coupon, 991 held_out, 3,759 none.
+**Our number.** Before: 250 rows, the recipients only. After: 5,000 rows a week, 285 KB: 250 coupon, 991 held_out,
+3,759 none.
 
-**What breaks first.** A send reading last week's table. The `week` column shows it: a table not dated this week
-is refused.
+**What breaks first.** A send reading last week's table. In the simulation `week` is always 5; at Popote it would
+hold the calendar week, and the send would refuse a table that is not this week's.
 
-**With ten times more customers.** 50,000 rows, about 2.9 MB a week (estimated from 285 KB): still a file.
+**With ten times more customers.** 50,000 rows, 2.9 MB a week (measured): still a file.
 
 ### A3 · On Google Cloud: a Cloud Run job started by Cloud Scheduler, its files in a bucket
 
 Date and session: 3 Dec; session 6 (the cloud, Thomas's lab 7 demo).
 
-**The decision.** A Cloud Run job (1 vCPU, 512 MiB, 1 task, 10 min timeout, 1 retry) started by Cloud Scheduler on
-Sundays at 23:00, writing to a versioned Cloud Storage bucket, in `europe-west1`. Nothing public.
+**The decision.** A Cloud Run job started by Cloud Scheduler on Sundays at 23:00, writing to a versioned Cloud
+Storage bucket, in `europe-west1`. Nothing public (settings in `docs/CLOUD.md`).
 
 **The options we dropped.** A VM always on: paid 24 hours a day for a job of 3 s a week, and patched by us. A Cloud
 Run service: it needs a URL and a web server for a job nobody calls. Cloud SQL for the tables: it bills while it
 runs, busy or not (lab 7, `cloud/README.md`).
 
-**Our number.** About 5 runs a month × 1 billed minute = 300 vCPU-seconds and 150 GiB-seconds, against a free tier
-of 240,000 and 450,000: 0 € a month (`docs/CLOUD.md`).
+**Our number.** 0 € a month inside the free tiers, about 0.12 $ without (last row of our numbers).
 
-**What breaks first.** The scheduler cannot start the job (a missing permission, a wrong region): Sunday passes
-with no run. We would see no execution in the job's history, and the Monday 06:00 alert.
+**What breaks first.** An image built on the Mac (arm64): the job never starts, "exec format error" in its logs
+(lab 7). The image is built with `--platform linux/amd64`.
 
 **With ten times more customers.** Same services: 330 MiB measured, still under the job's 512 MiB, still inside the
 free tier.
