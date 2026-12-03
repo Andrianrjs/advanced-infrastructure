@@ -191,6 +191,76 @@ the even spread's half by less than the range across our three worlds.
 **With ten times more customers.** 10 % of the budget is 250 coupons, enough to read: the ramp can follow the
 course, 10 % then 50 % then 90 %, for one more month of ramp and no extra cost to run.
 
-## Architecture and cloud (`docs/ARCHITECTURE.md`, `docs/CLOUD.md`) · to be confirmed
+## Architecture and cloud (`docs/ARCHITECTURE.md`, `docs/CLOUD.md`) · Ugo Reboullet
+
+**Our numbers.** Measured on 3 Dec on a MacBook (Docker Desktop, 8 CPUs, 4 GB for Docker), seed 42.
+
+| What we measured | Value | Where and how |
+| --- | --- | --- |
+| the job, 20,000 customers | 2.7 to 3.0 s (3 runs) | `docker compose run` in `packaged_app/`, `run.py` timed inside the container |
+| its peak memory | 211 MiB | same runs, the process's peak memory (`ru_maxrss`) |
+| `docker compose up`, until the box exits | 5 s | timed in the terminal |
+| memory at rest | 0: the box exits after its run | `docker compose up` prints "exited with code 0" |
+| the job with ten times more customers (200,000, budget 20,000 €) | 12.4 s, 330 MiB peak | same, with the job's size constants × 10 |
+| the image | 874 MB on disk, 186 MB compressed | `docker images`, `docker save \| gzip` (the laptop's arm64 image) |
+| the decisions table | 5,000 rows: 250 coupon, 991 held_out, 3,759 none; 285 KB | `packaged_app/outputs/decisions_week5.csv` |
+| cost per month on Google Cloud | 0 € in the free tiers, about 0.12 $ without | `docs/CLOUD.md`, pricing pages read on 3 Dec |
+
+### A1 · One weekly job that writes files and stops: no service, no Redis, no queue
+
+Date and session: 30 Nov (level 1, after Thomas's feedback), written up on 3 Dec; sessions 1, 2 and 4.
+
+**The decision.** The product is one container that runs once a week, writes its files and exits.
+
+**The options we dropped.** A service always on with Redis for the scores (session 1): nobody reads a score while
+waiting, and Redis would run every hour for a table read once a week. A queue and workers that send the offers
+(session 4): marketing's tool sends them, so we have nothing to send (level 2). A pipeline with an orchestrator
+(session 2): the five steps take 3 s in one process.
+
+**Our number.** 2.7 to 3.0 s and 211 MiB, once a week.
+
+**What breaks first.** The job fails or does not start on Sunday night: no table dated this week on Monday. We
+would see no successful run in the job's history, and the even spread goes out (`docs/OPERATIONS.md`).
+
+**With ten times more customers.** Same shape: 12.4 s and 330 MiB measured with 200,000 customers.
+
+### A2 · The decisions table has one row per eligible customer
+
+Date and session: 3 Dec, from the decisions table of session 2 and `docs/BUSINESS.md`. Changed in
+`packaged_app/lasteuro/run.py`.
+
+**The decision.** Each run writes `customer_id`, `week`, `action` (`coupon`, `none`, `held_out`), `uplift_score` and
+`model_version` for every eligible customer, not only for the 250 recipients.
+
+**The options we dropped.** Only the recipients (the table before 3 Dec): nobody could check that no held-out
+customer got a coupon (drill 3), or find the held-out group a month later to measure it. A database table
+(Postgres, as in session 2): a box always on for one table a week.
+
+**Our number.** 5,000 rows a week, 285 KB: 250 coupon, 991 held_out, 3,759 none.
+
+**What breaks first.** A send reading last week's table. The `week` column shows it: a table not dated this week
+is refused.
+
+**With ten times more customers.** 50,000 rows, about 2.9 MB a week (estimated from 285 KB): still a file.
+
+### A3 · On Google Cloud: a Cloud Run job started by Cloud Scheduler, its files in a bucket
+
+Date and session: 3 Dec; session 6 (the cloud, Thomas's lab 7 demo).
+
+**The decision.** A Cloud Run job (1 vCPU, 512 MiB, 1 task, 10 min timeout, 1 retry) started by Cloud Scheduler on
+Sundays at 23:00, writing to a versioned Cloud Storage bucket, in `europe-west1`. Nothing public.
+
+**The options we dropped.** A VM always on: paid 24 hours a day for a job of 3 s a week, and patched by us. A Cloud
+Run service: it needs a URL and a web server for a job nobody calls. Cloud SQL for the tables: it bills while it
+runs, busy or not (lab 7, `cloud/README.md`).
+
+**Our number.** About 5 runs a month × 1 billed minute = 300 vCPU-seconds and 150 GiB-seconds, against a free tier
+of 240,000 and 450,000: 0 € a month (`docs/CLOUD.md`).
+
+**What breaks first.** The scheduler cannot start the job (a missing permission, a wrong region): Sunday passes
+with no run. We would see no execution in the job's history, and the Monday 06:00 alert.
+
+**With ten times more customers.** Same services: 330 MiB measured, still under the job's 512 MiB, still inside the
+free tier.
 
 ## Operations (`docs/OPERATIONS.md`) · to be confirmed
