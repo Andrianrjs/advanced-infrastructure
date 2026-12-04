@@ -12,7 +12,7 @@ Popote spends a fixed 2,000 € a week on retention coupons, spread evenly over 
 | --- | --- | --- |
 | Retained customers per 1,000 € of coupons | ~5 | ≥ 15 |
 | Coupons going to customers who would have stayed anyway | — | < 30 % |
-| Weekly value (customers kept × 100 € − coupons × 8 €) | ~ −1,000 € | ~ +600 € |
+| Weekly value (customers kept × 100 € − coupons × 8 €) | ~ −1,000 € | ≥ +1,000 € (same 2,000 €) |
 
 Every week, about 20 % of eligible customers are held out and receive nothing, so every euro can be measured against them.
 
