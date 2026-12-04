@@ -45,9 +45,9 @@ See [`packaged_app/README.md`](packaged_app/README.md) for details and where to 
 | --- | --- | --- |
 | [`PLAN.md`](PLAN.md) | business case and session log | group |
 | [`packaged_app/`](packaged_app/) | the product: simulator, uplift model, allocation, `docker-compose.yml` | Rajesy Ny Andrian Raveloarimanga |
-| [`docs/BUSINESS.md`](docs/BUSINESS.md) | the business case in full, the cost of the experiment | to be confirmed |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/CLOUD.md`](docs/CLOUD.md) | functional, system and detailed architecture; cloud | to be confirmed |
-| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | running the weekly job, the gate, the drills | to be confirmed |
+| [`docs/BUSINESS.md`](docs/BUSINESS.md) | the business case in full, the cost of the experiment | Clémence Marco |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/CLOUD.md`](docs/CLOUD.md) | functional, system and detailed architecture; cloud | Ugo Reboullet |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | running the weekly job, the gate, the drills | Enzo Meret |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | decisions and numbers, each member for their part | group |
 | `world/` | the simulated city, copied from the course unchanged | — |
 | `platform/hub/` | the Popote Control Room | — |
