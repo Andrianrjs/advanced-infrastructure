@@ -115,7 +115,7 @@ Model loop (S6, S7), if time: a new model ships only if it beats the old one on 
 
 `docs/ARCHITECTURE.md` and `docs/CLOUD.md`: Ugo Reboullet.
 
-`docs/OPERATIONS.md`: to be confirmed.
+`docs/OPERATIONS.md`: Enzo Meret.
 
 `docs/DECISIONS.md` is shared: each member writes the decisions of their own part.
 
@@ -186,3 +186,15 @@ on the product are in the 2 Dec entry only.
 - What we change: we no longer aim for fewer coupons (about 150 a week, above): at 2,000 € every coupon still
   pays, so we keep the budget and raise it step by step on the measured curve. With 30-day outcomes the model runs
   from week 9, on 50 % of the budget, then 90 % (`docs/BUSINESS.md`, `docs/DECISIONS.md` B1 to B4).
+
+**3 Dec · Operations, the drills**
+
+- Worth bringing in: we broke the product six ways and timed each (`docs/operations_drills.py`, about 15 s, python3 on a
+  Mac, not in the container). A job that cannot write stops in 1.4 s and leaves last week's table, dated week 4, which
+  `check_table` refuses; the even spread of this week passes the same check. A second run gives the same table. 30
+  held-out customers in the send are caught in 2 ms. Late deliveries all 0 keep the job green and cut the value from
+  4,290 € to 510 €; the PSI check (4.788 against 0.004) stops it.
+- To watch out for: these checks are not in the product yet. The gate is global in `run.py`; per group, new customers
+  fail in one world out of three (6 to 16 coupon receivers). The even spread, never last week's list, is the fallback.
+- What we change: the checks and a per-group gate move into `run.py` (Rajesy); the experiment logs get a second copy
+  and a restore before the first send (`docs/OPERATIONS.md`, `docs/DECISIONS.md` O1 to O4).
