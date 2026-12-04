@@ -43,8 +43,9 @@ that the model finds it.
 ## The KPIs (step 2)
 
 Business metric: retained customers per 1,000 € of coupons, measured against a held-out group.
-Today about 5. Target at least 15, by sending fewer and better-chosen coupons (about 150 a week,
-1,200 €, for roughly 18 customers kept).
+Today about 5. Target at least 15, by sending the same 250 coupons (2,000 €) to better-chosen
+customers: at least 30 customers kept a week. We no longer aim for fewer coupons: at 2,000 € every
+coupon still pays, and the budget is raised in steps of 500 € on the measured curve (DECISIONS.md B3).
 
 Model metric: the Qini curve, customers kept as we go down our ranking compared with a random
 ranking. The model is useful only if its curve sits above random. The "last euro" is the point
@@ -59,7 +60,7 @@ nothing. We compare the 30-day reorder rate of the two groups, and we compare fo
 allocation against four weeks of the even spread.
 
 Value line: customers kept × 100 € − coupons sent × 8 €. Today about −1,000 € a week
-(10 × 100 € − 250 × 8 €), target around +600 € a week (18 × 100 € − 150 × 8 €).
+(10 × 100 € − 250 × 8 €), target at least +1,000 € a week (30 × 100 € − 250 × 8 €).
 
 ## How we start: four weeks of experiment
 
