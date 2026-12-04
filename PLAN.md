@@ -113,7 +113,7 @@ Model loop (S6, S7), if time: a new model ships only if it beats the old one on 
 
 `docs/BUSINESS.md` and the session log below: Clémence Marco.
 
-`docs/ARCHITECTURE.md` and `docs/CLOUD.md`: to be confirmed.
+`docs/ARCHITECTURE.md` and `docs/CLOUD.md`: Ugo Reboullet.
 
 `docs/OPERATIONS.md`: to be confirmed.
 

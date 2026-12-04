@@ -131,7 +131,14 @@ def main():
     pool = week5[can_receive]
     even = even_spread(pool, WEEKLY_BUDGET, new_seed(rng))
     decisions = allocate(pool, WEEKLY_BUDGET) if gate_passed else even
-    decisions[["customer_id", "uplift_score"]].to_csv(OUT / "decisions_week5.csv", index=False)
+
+    # The decisions table: one row per eligible customer, with its action, the week and who decided.
+    week5["action"] = "none"
+    week5.loc[week5.holdout == 1, "action"] = "held_out"
+    week5.loc[week5.customer_id.isin(decisions.customer_id), "action"] = "coupon"
+    week5["model_version"] = f"uplift-weeks1-3-seed{SEED}" if gate_passed else "even_spread"
+    week5[["customer_id", "week", "action", "uplift_score", "model_version"]].to_csv(
+        OUT / "decisions_week5.csv", index=False)
 
     summary = {
         "seed": SEED,
